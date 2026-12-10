@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Positional encoding and normalization talk · Dongho Seo</title>
+<meta name="description" content="Talk slides surveying positional encoding and normalization in recent LLM attention designs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=STIX+Two+Text:ital@1&display=swap">
+<style>
+/* Layout: one 760px reading column; header = text + photo; entries = content left, mono metadata right. */
+:root {
+  --bg: #ffffff;
+  --fg: #16181d;
+  --muted: #5d6370;
+  --rule: #e3e5ea;
+  --link: #1d4ed8;
+  --cell-line: #16181d;
+  --lv0: #f1f3f6; --lv1: #c5ccd8; --lv2: #8592a8; --lv3: #3d4a63;
+  --q: #2b5fd9;
+  --hot: #ff4a1c;            /* vermilion: highlight frames inside figures only */
+  --pruned: #fafbfc;
+  --font-sans: "IBM Plex Sans", -apple-system, "Segoe UI", "Apple SD Gothic Neo", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-math: "STIX Two Text", "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111317; --fg: #e8eaee; --muted: #9aa1ad; --rule: #2a2e36; --link: #7fa6ff;
+    --cell-line: #c9ced8;
+    --lv0: #1c2027; --lv1: #3a4352; --lv2: #6e7d96; --lv3: #b9c4d8;
+    --q: #6f9bff; --hot: #ff6a42; --pruned: #15181d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111317; --fg: #e8eaee; --muted: #9aa1ad; --rule: #2a2e36; --link: #7fa6ff;
+  --cell-line: #c9ced8;
+  --lv0: #1c2027; --lv1: #3a4352; --lv2: #6e7d96; --lv3: #b9c4d8;
+  --q: #6f9bff; --hot: #ff6a42; --pruned: #15181d;
+  color-scheme: dark;
+}
+
+html { color-scheme: light dark; }
+body {
+  margin: 0;
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-sans); font-size: 15.5px; line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap {
+  max-width: 760px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 56px 64px;
+  display: flex; flex-direction: column; gap: 56px;
+}
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 2px; }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 2px; }
+img { max-width: 100%; }
+.mono { font-family: var(--font-mono); font-size: 0.82em; letter-spacing: 0.01em; }
+.muted { color: var(--muted); }
+
+/* Header */
+.intro { display: grid; grid-template-columns: 1fr 148px; gap: 32px; align-items: start; }
+.intro > div { min-width: 0; }
+h1 { font-size: 2rem; font-weight: 600; line-height: 1.15; margin: 0 0 4px; letter-spacing: -0.01em; text-wrap: balance; }
+h1 .ko { font-weight: 400; color: var(--muted); font-size: 0.6em; margin-left: 8px; letter-spacing: 0; }
+.role { margin: 0 0 16px; color: var(--muted); }
+.intro p { margin: 0 0 12px; max-width: 62ch; }
+.links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 16px; font-family: var(--font-mono); font-size: 0.84rem; }
+.email { user-select: all; color: var(--fg); }
+.photo {
+  width: 148px; aspect-ratio: 1; max-width: 100%; border-radius: 50%;
+  background: var(--lv0); border: 1px solid var(--rule);
+  display: grid; place-items: center; color: var(--muted);
+  font-family: var(--font-mono); font-size: 0.78rem; overflow: hidden;
+}
+.photo img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Sections */
+section { display: flex; flex-direction: column; gap: 16px; }
+h2 {
+  display: flex; align-items: center; gap: 10px;
+  font-family: var(--font-sans); font-size: 1.12rem; font-weight: 600; letter-spacing: -0.005em;
+  color: var(--fg); margin: 0; padding-top: 14px; border-top: 1.5px solid var(--fg);
+}
+h2::before {
+  content: ""; width: 10px; height: 10px; flex: none;
+  background: var(--fg); border: 1.5px solid var(--fg);
+}
+ul.plain { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 4px; }
+ul.plain li::marker { color: var(--muted); }
+
+.entry { display: grid; grid-template-columns: 1fr auto; gap: 2px 20px; }
+.entry > * { min-width: 0; }
+.entry .what { font-weight: 600; }
+.entry .when { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); text-align: right; white-space: nowrap; padding-top: 3px; font-variant-numeric: tabular-nums; }
+.entry .sub { grid-column: 1 / -1; color: var(--muted); }
+.entry .body { grid-column: 1 / -1; margin: 2px 0 0; }
+.stack { display: flex; flex-direction: column; gap: 18px; }
+
+/* Publication */
+.pub { display: flex; flex-direction: column; gap: 4px; }
+.pub .title { font-weight: 600; font-size: 1.02rem; line-height: 1.4; }
+.pub .authors b { font-weight: 600; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+.pub sup { font-size: 0.68em; line-height: 0; color: var(--muted); margin-left: 1px; }
+.pub .affil { font-size: 0.84rem; color: var(--muted); }
+.pub .venue { font-style: italic; color: var(--muted); }
+.pub .tag { font-family: var(--font-mono); font-size: 0.72rem; border: 1px solid var(--rule); padding: 0 6px; border-radius: 3px; color: var(--muted); font-style: normal; margin-left: 6px; }
+.pub .plinks { font-family: var(--font-mono); font-size: 0.82rem; display: flex; gap: 14px; }
+.pub p { margin: 4px 0 0; }
+.pub .contrib { color: var(--muted); }
+
+/* Figure */
+figure.fig { margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; font-size: 0.86rem; }
+.seg { display: inline-flex; border: 1px solid var(--cell-line); border-radius: 3px; overflow: hidden; }
+.seg button {
+  font: inherit; font-family: var(--font-mono); font-size: 0.78rem; padding: 4px 10px; cursor: pointer;
+  background: var(--bg); color: var(--fg); border: 0;
+}
+.seg button + button { border-left: 1px solid var(--cell-line); }
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.slider { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 0.78rem; }
+.slider input { width: 140px; accent-color: var(--q); }
+.svgbox { overflow-x: auto; }
+.svgbox svg { display: block; width: 100%; height: auto; }
+.readout { display: flex; flex-wrap: wrap; gap: 6px 28px; font-family: var(--font-mono); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.readout b { font-weight: 500; color: var(--fg); }
+figcaption { font-size: 0.85rem; color: var(--muted); max-width: 68ch; }
+.math { font-family: var(--font-math); font-style: italic; }
+
+footer { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 14px; }
+
+@media (max-width: 560px) {
+  .wrap { padding-block: 36px 48px; gap: 44px; }
+  .intro { grid-template-columns: 1fr; gap: 20px; }
+  .photo { order: -1; width: 120px; justify-self: center; }
+  h1 { font-size: 1.7rem; }
+  .entry { grid-template-columns: 1fr; }
+  .entry .when { text-align: left; padding-top: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cell { transition: fill .25s ease, opacity .25s ease; }
+}
+</style>
+<style>
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-family: var(--font-mono); font-size: 0.82rem; }
+.top .home { color: var(--fg); font-weight: 500; }
+.talk-head { display: flex; flex-direction: column; gap: 8px; }
+.talk-head h1 { font-size: 1.7rem; line-height: 1.25; }
+.talk-head .meta { font-family: var(--font-mono); font-size: 0.82rem; color: var(--muted); }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.btns a {
+  font-family: var(--font-mono); font-size: 0.8rem; padding: 5px 12px; border: 1.5px solid var(--fg);
+  color: var(--fg); background: var(--bg); border-radius: 3px;
+}
+.btns a:hover { background: var(--fg); color: var(--bg); text-decoration: none; }
+.prose p { margin: 0; max-width: 66ch; }
+.prose { display: flex; flex-direction: column; gap: 12px; }
+
+/* Slide viewer: 16:9 slides plus room for the browser's PDF toolbar */
+.viewer { display: flex; flex-direction: column; gap: 8px; }
+.viewer .frame { border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; background: var(--lv0); aspect-ratio: 16 / 10; }
+.viewer iframe { display: block; width: 100%; height: 100%; border: 0; }
+.viewer .note { font-size: 0.82rem; color: var(--muted); }
+
+/* Outline: section headings with clickable slide numbers */
+ol.outline { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px; }
+ol.outline > li { display: flex; flex-direction: column; gap: 4px; }
+ol.outline .sec { font-weight: 600; }
+ol.outline ul { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 2px; }
+ol.outline ul li::marker { color: var(--muted); }
+.pg {
+  font: inherit; font-family: var(--font-mono); font-size: 0.76rem; color: var(--link);
+  background: none; border: 0; padding: 0 0 0 6px; cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.pg:hover { text-decoration: underline; text-underline-offset: 2px; }
+.takeaways { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 6px; }
+
+@media (max-width: 560px) {
+  .talk-head h1 { font-size: 1.4rem; }
+  .viewer .frame { aspect-ratio: 3 / 4; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="top"><a class="home" href="../">&larr; Dongho Seo</a><span>Talk</span></nav>
+
+  <header class="talk-head">
+    <h1>Trend of Positional Encoding and Normalization</h1>
+    <div class="meta">Oct 2026 · Lab seminar · SYMPLE Lab, GIST</div>
+    <div class="btns">
+      <a href="2026-10-positional-encoding-trends.pdf" target="_blank" rel="noopener">Open PDF &nearr;</a>
+      <a href="2026-10-positional-encoding-trends.pdf" download>Download</a>
+    </div>
+  </header>
+
+  <section aria-labelledby="h-sum">
+    <h2 id="h-sum">Summary</h2>
+    <div class="prose">
+      <p>A survey of how LLMs encode token position and control attention-logit scale, from sinusoidal and learned absolute embeddings through RoPE and its context-extension variants (PI, NTK-aware scaling, YaRN, ABF, LongRoPE) to NoPE.</p>
+      <p>The second half reads positional encoding and normalization through the attention structure they sit in: token-wise KV in full and local attention, compressed latents in MLA (and why RoPE has to be decoupled there), recurrent state in delta-rule linear attention, and hybrid designs such as Kimi Linear and Qwen3-Next that pick a different PE and norm per layer.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-slides">
+    <h2 id="h-slides">Slides</h2>
+    <div class="viewer">
+      <div class="frame">
+        <iframe id="slides" title="Positional encoding and normalization talk slides" src="2026-10-positional-encoding-trends.pdf#view=Fit" data-pdf="2026-10-positional-encoding-trends.pdf" loading="lazy"></iframe>
+      </div>
+      <p class="note">102 slides. If the viewer is blank on your device, <a href="2026-10-positional-encoding-trends.pdf" target="_blank" rel="noopener">open the PDF in a new tab</a>.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-outline">
+    <h2 id="h-outline">Outline</h2>
+    <ol class="outline">
+          <li><span class="sec">Positional encoding<button class="pg" type="button" data-page="2" aria-label="Go to slide 2">p.2</button></span>
+            <ul>
+              <li>Why attention needs position<button class="pg" type="button" data-page="2" aria-label="Go to slide 2">p.2</button></li>
+              <li>Absolute and relative PE<button class="pg" type="button" data-page="6" aria-label="Go to slide 6">p.6</button></li>
+              <li>RoPE and its properties<button class="pg" type="button" data-page="8" aria-label="Go to slide 8">p.8</button></li>
+              <li>RoPE as a standard: context extension (2023–2024)<button class="pg" type="button" data-page="13" aria-label="Go to slide 13">p.13</button></li>
+              <li>NoPE<button class="pg" type="button" data-page="24" aria-label="Go to slide 24">p.24</button></li>
+            </ul>
+          </li>
+          <li><span class="sec">Normalization<button class="pg" type="button" data-page="26" aria-label="Go to slide 26">p.26</button></span>
+            <ul>
+              <li>What normalization resolves<button class="pg" type="button" data-page="26" aria-label="Go to slide 26">p.26</button></li>
+              <li>LayerNorm, RMSNorm, L2 and learnable gain<button class="pg" type="button" data-page="28" aria-label="Go to slide 28">p.28</button></li>
+              <li>Targets, scope and placement<button class="pg" type="button" data-page="31" aria-label="Go to slide 31">p.31</button></li>
+            </ul>
+          </li>
+          <li><span class="sec">1. Problem and perspective<button class="pg" type="button" data-page="36" aria-label="Go to slide 36">p.36</button></span>
+            <ul>
+              <li>What positional information should enable<button class="pg" type="button" data-page="37" aria-label="Go to slide 37">p.37</button></li>
+              <li>Long-context attention: costs and capabilities<button class="pg" type="button" data-page="46" aria-label="Go to slide 46">p.46</button></li>
+              <li>Problems of full attention<button class="pg" type="button" data-page="48" aria-label="Go to slide 48">p.48</button></li>
+            </ul>
+          </li>
+          <li><span class="sec">2. Attention structures<button class="pg" type="button" data-page="55" aria-label="Go to slide 55">p.55</button></span>
+            <ul>
+              <li>Token, latent and recurrent memory<button class="pg" type="button" data-page="57" aria-label="Go to slide 57">p.57</button></li>
+              <li>Local and sparse attention<button class="pg" type="button" data-page="65" aria-label="Go to slide 65">p.65</button></li>
+              <li>MLA and decoupled RoPE<button class="pg" type="button" data-page="67" aria-label="Go to slide 67">p.67</button></li>
+              <li>Recurrent attention: decay, delta rule, gated delta<button class="pg" type="button" data-page="73" aria-label="Go to slide 73">p.73</button></li>
+              <li>Normalizing QK and readout<button class="pg" type="button" data-page="87" aria-label="Go to slide 87">p.87</button></li>
+            </ul>
+          </li>
+          <li><span class="sec">3. Hybrid designs<button class="pg" type="button" data-page="88" aria-label="Go to slide 88">p.88</button></span>
+            <ul>
+              <li>Kimi Linear: KDA with NoPE global MLA<button class="pg" type="button" data-page="89" aria-label="Go to slide 89">p.89</button></li>
+              <li>Qwen3-Next: output gating, zero-centered RMSNorm, partial RoPE<button class="pg" type="button" data-page="92" aria-label="Go to slide 92">p.92</button></li>
+            </ul>
+          </li>
+          <li><span class="sec">Conclusion<button class="pg" type="button" data-page="97" aria-label="Go to slide 97">p.97</button></span>
+          </li>
+          <li><span class="sec">Appendix<button class="pg" type="button" data-page="98" aria-label="Go to slide 98">p.98</button></span>
+            <ul>
+              <li>Do we need more complex attention?<button class="pg" type="button" data-page="98" aria-label="Go to slide 98">p.98</button></li>
+              <li>MLA cache accounting<button class="pg" type="button" data-page="101" aria-label="Go to slide 101">p.101</button></li>
+            </ul>
+          </li>
+        </ol>
+  </section>
+
+  <section aria-labelledby="h-take">
+    <h2 id="h-take">Takeaways</h2>
+    <ul class="takeaways">
+      <li>PE and normalization follow the computation: cost constraints pick the memory format and access pattern, and those decide which PE and normalization are compatible.</li><li>Full and local attention keep token-wise KV, so PE acts on Q&middot;K and normalization on the QK feature norm and softmax.</li><li>MLA stores a compressed latent, which forces content and RoPE paths apart and calls for normalizing the latent itself.</li><li>Recurrent attention gets order from its state update rather than from PE; hybrids choose a different PE and norm for each layer.</li>
+    </ul>
+  </section>
+
+  <footer>Dongho Seo · GIST SYMPLE Lab</footer>
+</div>
+
+<script>
+// Jump the embedded viewer to a slide. Built-in PDF viewers read #page=N.
+(function () {
+  // Swap in a fresh iframe: some viewers ignore a fragment-only src change.
+  document.querySelectorAll('.pg[data-page]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var old = document.getElementById('slides');
+      var frame = old.cloneNode(false);
+      frame.removeAttribute('loading');
+      frame.src = old.getAttribute('data-pdf') + '#page=' + b.getAttribute('data-page') + '&view=Fit';
+      old.replaceWith(frame);
+      frame.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  });
+})();
+</script>
+</body>
+</html>

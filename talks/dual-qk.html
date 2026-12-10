@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dual-QK talk · Dongho Seo</title>
+<meta name="description" content="Talk slides on Dual-QK, a paired Q/K transform for prunable 2-bit KV caches.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=STIX+Two+Text:ital@1&display=swap">
+<style>
+/* Layout: one 760px reading column; header = text + photo; entries = content left, mono metadata right. */
+:root {
+  --bg: #ffffff;
+  --fg: #16181d;
+  --muted: #5d6370;
+  --rule: #e3e5ea;
+  --link: #1d4ed8;
+  --cell-line: #16181d;
+  --lv0: #f1f3f6; --lv1: #c5ccd8; --lv2: #8592a8; --lv3: #3d4a63;
+  --q: #2b5fd9;
+  --hot: #ff4a1c;            /* vermilion: highlight frames inside figures only */
+  --pruned: #fafbfc;
+  --font-sans: "IBM Plex Sans", -apple-system, "Segoe UI", "Apple SD Gothic Neo", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-math: "STIX Two Text", "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111317; --fg: #e8eaee; --muted: #9aa1ad; --rule: #2a2e36; --link: #7fa6ff;
+    --cell-line: #c9ced8;
+    --lv0: #1c2027; --lv1: #3a4352; --lv2: #6e7d96; --lv3: #b9c4d8;
+    --q: #6f9bff; --hot: #ff6a42; --pruned: #15181d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111317; --fg: #e8eaee; --muted: #9aa1ad; --rule: #2a2e36; --link: #7fa6ff;
+  --cell-line: #c9ced8;
+  --lv0: #1c2027; --lv1: #3a4352; --lv2: #6e7d96; --lv3: #b9c4d8;
+  --q: #6f9bff; --hot: #ff6a42; --pruned: #15181d;
+  color-scheme: dark;
+}
+
+html { color-scheme: light dark; }
+body {
+  margin: 0;
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-sans); font-size: 15.5px; line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap {
+  max-width: 760px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 56px 64px;
+  display: flex; flex-direction: column; gap: 56px;
+}
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 2px; }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 2px; }
+img { max-width: 100%; }
+.mono { font-family: var(--font-mono); font-size: 0.82em; letter-spacing: 0.01em; }
+.muted { color: var(--muted); }
+
+/* Header */
+.intro { display: grid; grid-template-columns: 1fr 148px; gap: 32px; align-items: start; }
+.intro > div { min-width: 0; }
+h1 { font-size: 2rem; font-weight: 600; line-height: 1.15; margin: 0 0 4px; letter-spacing: -0.01em; text-wrap: balance; }
+h1 .ko { font-weight: 400; color: var(--muted); font-size: 0.6em; margin-left: 8px; letter-spacing: 0; }
+.role { margin: 0 0 16px; color: var(--muted); }
+.intro p { margin: 0 0 12px; max-width: 62ch; }
+.links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 16px; font-family: var(--font-mono); font-size: 0.84rem; }
+.email { user-select: all; color: var(--fg); }
+.photo {
+  width: 148px; aspect-ratio: 1; max-width: 100%; border-radius: 50%;
+  background: var(--lv0); border: 1px solid var(--rule);
+  display: grid; place-items: center; color: var(--muted);
+  font-family: var(--font-mono); font-size: 0.78rem; overflow: hidden;
+}
+.photo img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Sections */
+section { display: flex; flex-direction: column; gap: 16px; }
+h2 {
+  display: flex; align-items: center; gap: 10px;
+  font-family: var(--font-sans); font-size: 1.12rem; font-weight: 600; letter-spacing: -0.005em;
+  color: var(--fg); margin: 0; padding-top: 14px; border-top: 1.5px solid var(--fg);
+}
+h2::before {
+  content: ""; width: 10px; height: 10px; flex: none;
+  background: var(--fg); border: 1.5px solid var(--fg);
+}
+ul.plain { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 4px; }
+ul.plain li::marker { color: var(--muted); }
+
+.entry { display: grid; grid-template-columns: 1fr auto; gap: 2px 20px; }
+.entry > * { min-width: 0; }
+.entry .what { font-weight: 600; }
+.entry .when { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); text-align: right; white-space: nowrap; padding-top: 3px; font-variant-numeric: tabular-nums; }
+.entry .sub { grid-column: 1 / -1; color: var(--muted); }
+.entry .body { grid-column: 1 / -1; margin: 2px 0 0; }
+.stack { display: flex; flex-direction: column; gap: 18px; }
+
+/* Publication */
+.pub { display: flex; flex-direction: column; gap: 4px; }
+.pub .title { font-weight: 600; font-size: 1.02rem; line-height: 1.4; }
+.pub .authors b { font-weight: 600; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+.pub sup { font-size: 0.68em; line-height: 0; color: var(--muted); margin-left: 1px; }
+.pub .affil { font-size: 0.84rem; color: var(--muted); }
+.pub .venue { font-style: italic; color: var(--muted); }
+.pub .tag { font-family: var(--font-mono); font-size: 0.72rem; border: 1px solid var(--rule); padding: 0 6px; border-radius: 3px; color: var(--muted); font-style: normal; margin-left: 6px; }
+.pub .plinks { font-family: var(--font-mono); font-size: 0.82rem; display: flex; gap: 14px; }
+.pub p { margin: 4px 0 0; }
+.pub .contrib { color: var(--muted); }
+
+/* Figure */
+figure.fig { margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; font-size: 0.86rem; }
+.seg { display: inline-flex; border: 1px solid var(--cell-line); border-radius: 3px; overflow: hidden; }
+.seg button {
+  font: inherit; font-family: var(--font-mono); font-size: 0.78rem; padding: 4px 10px; cursor: pointer;
+  background: var(--bg); color: var(--fg); border: 0;
+}
+.seg button + button { border-left: 1px solid var(--cell-line); }
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.slider { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 0.78rem; }
+.slider input { width: 140px; accent-color: var(--q); }
+.svgbox { overflow-x: auto; }
+.svgbox svg { display: block; width: 100%; height: auto; }
+.readout { display: flex; flex-wrap: wrap; gap: 6px 28px; font-family: var(--font-mono); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.readout b { font-weight: 500; color: var(--fg); }
+figcaption { font-size: 0.85rem; color: var(--muted); max-width: 68ch; }
+.math { font-family: var(--font-math); font-style: italic; }
+
+footer { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 14px; }
+
+@media (max-width: 560px) {
+  .wrap { padding-block: 36px 48px; gap: 44px; }
+  .intro { grid-template-columns: 1fr; gap: 20px; }
+  .photo { order: -1; width: 120px; justify-self: center; }
+  h1 { font-size: 1.7rem; }
+  .entry { grid-template-columns: 1fr; }
+  .entry .when { text-align: left; padding-top: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cell { transition: fill .25s ease, opacity .25s ease; }
+}
+</style>
+<style>
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-family: var(--font-mono); font-size: 0.82rem; }
+.top .home { color: var(--fg); font-weight: 500; }
+.talk-head { display: flex; flex-direction: column; gap: 8px; }
+.talk-head h1 { font-size: 1.7rem; line-height: 1.25; }
+.talk-head .meta { font-family: var(--font-mono); font-size: 0.82rem; color: var(--muted); }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.btns a {
+  font-family: var(--font-mono); font-size: 0.8rem; padding: 5px 12px; border: 1.5px solid var(--fg);
+  color: var(--fg); background: var(--bg); border-radius: 3px;
+}
+.btns a:hover { background: var(--fg); color: var(--bg); text-decoration: none; }
+.prose p { margin: 0; max-width: 66ch; }
+.prose { display: flex; flex-direction: column; gap: 12px; }
+
+/* Slide viewer: 16:9 slides plus room for the browser's PDF toolbar */
+.viewer { display: flex; flex-direction: column; gap: 8px; }
+.viewer .frame { border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; background: var(--lv0); aspect-ratio: 16 / 10; }
+.viewer iframe { display: block; width: 100%; height: 100%; border: 0; }
+.viewer .note { font-size: 0.82rem; color: var(--muted); }
+
+/* Outline: section headings with clickable slide numbers */
+ol.outline { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px; }
+ol.outline > li { display: flex; flex-direction: column; gap: 4px; }
+ol.outline .sec { font-weight: 600; }
+ol.outline ul { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 2px; }
+ol.outline ul li::marker { color: var(--muted); }
+.pg {
+  font: inherit; font-family: var(--font-mono); font-size: 0.76rem; color: var(--link);
+  background: none; border: 0; padding: 0 0 0 6px; cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.pg:hover { text-decoration: underline; text-underline-offset: 2px; }
+.request { margin: 0; max-width: 66ch; }
+.takeaways { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 6px; }
+
+@media (max-width: 560px) {
+  .talk-head h1 { font-size: 1.4rem; }
+  .viewer .frame { aspect-ratio: 3 / 4; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="top"><a class="home" href="../">&larr; Dongho Seo</a><span>Talk</span></nav>
+
+  <header class="talk-head">
+    <h1>Dual-QK: Sharp Queries and Flat Keys for Prunable 2-bit KV Caches</h1>
+    <div class="meta">Oct 2026 · Workshop · KAIST SSL × GIST SYMPLE Lab</div>
+    <div class="btns">
+      <a href="../papers/dual-qk.html">Paper page</a>
+      <a href="https://arxiv.org/abs/2610.09827" target="_blank" rel="noopener">arXiv</a>
+    </div>
+  </header>
+
+  <section aria-labelledby="h-sum">
+    <h2 id="h-sum">Summary</h2>
+    <div class="prose">
+      <p>At long context, storing the KV cache and reading it back at every decoding step becomes costly. Two ways to cut that cost, INT2 key quantization and query-channel pruning, favor different channel distributions: quantization prefers flat keys, while pruning prefers a query whose energy sits in a few channels. A shared Hadamard rotation flattens keys but can disperse query energy, and a shared Q-PCA basis concentrates queries but does not control key outliers.</p>
+      <p>This talk walks through how Dual-QK breaks the symmetry with a paired transform, <span class="math">QK</span><sup>&#8868;</sup> = (<span class="math">QA</span>)(<span class="math">KB</span>)<sup>&#8868;</sup> with <span class="math">AB</span><sup>&#8868;</sup> = <span class="math">I</span>, built offline from calibrated query and key second moments (partial key whitening plus a query-aligned basis), and how the sharpened query drives which key channels are skipped at read time.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-slides">
+    <h2 id="h-slides">Slides</h2>
+    <p class="request">The slides are shared on request. Please <a href="mailto:ehcws333@gm.gist.ac.kr?subject=Dual-QK%20slides">email me</a> if you would like a copy.</p>
+  </section>
+
+  <section aria-labelledby="h-outline">
+    <h2 id="h-outline">Outline</h2>
+    <ol class="outline">
+          <li><span class="sec">I. Background</span>
+            <ul>
+              <li>KV cache cost at long context</li>
+              <li>Two-stage KV memory reduction</li>
+            </ul>
+          </li>
+          <li><span class="sec">II. Problem</span>
+            <ul>
+              <li>Distribution requirements of quantization and pruning</li>
+              <li>Conflict in a shared rotation</li>
+            </ul>
+          </li>
+          <li><span class="sec">III. Method</span>
+            <ul>
+              <li>Dual-QK transform</li>
+              <li>Query-driven key channel skipping</li>
+              <li>Accuracy safeguards</li>
+            </ul>
+          </li>
+          <li><span class="sec">IV. Results</span>
+            <ul>
+              <li>Accuracy at 40% pruning, KV storage and read volume</li>
+              <li>Robustness to channel pruning</li>
+              <li>Long-context retrieval</li>
+              <li>Decoding throughput</li>
+            </ul>
+          </li>
+          <li><span class="sec">V. Conclusion</span>
+          </li>
+          <li><span class="sec">Appendix</span>
+            <ul>
+              <li>Dual transform derivation</li>
+              <li>Query energy and pruning error</li>
+              <li>Bucket-relative RoPE</li>
+              <li>KV memory layout and reads</li>
+              <li>Ablations and bit accounting</li>
+            </ul>
+          </li>
+        </ol>
+  </section>
+
+  <section aria-labelledby="h-take">
+    <h2 id="h-take">Takeaways</h2>
+    <ul class="takeaways">
+      <li>Quantization and pruning place opposite demands on the Q/K channel distribution, and a single orthogonal rotation shared by Q and K tends to favor one at the expense of the other.</li><li>Dropping orthogonality but keeping <span class="math">AB</span><sup>&#8868;</sup> = <span class="math">I</span> preserves attention scores before quantization and pruning, while making the query sharp and the key flat.</li><li>At 128K context and 40% query-channel sparsity, the paper reports 6.8&times; KV-cache compression and an estimated 8.3&times; reduction in KV read volume relative to unpruned BF16, and up to 3.75&times; decoding throughput in its SGLang implementation under the evaluated configurations.</li><li>Open issues: selection overhead at small batch, a remaining gap to BF16 at long context, and offsets beyond the calibration window.</li>
+    </ul>
+  </section>
+
+  <footer>Dongho Seo · GIST SYMPLE Lab</footer>
+</div>
+
+</body>
+</html>
