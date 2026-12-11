@@ -179,7 +179,6 @@ ol.outline ul li::marker { color: var(--muted); }
   background: none; border: 0; padding: 0 0 0 6px; cursor: pointer; font-variant-numeric: tabular-nums;
 }
 .pg:hover { text-decoration: underline; text-underline-offset: 2px; }
-.request { margin: 0; max-width: 66ch; }
 .takeaways { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 6px; }
 
 @media (max-width: 560px) {
@@ -198,6 +197,8 @@ ol.outline ul li::marker { color: var(--muted); }
     <div class="btns">
       <a href="../papers/dual-qk.html">Paper page</a>
       <a href="https://arxiv.org/abs/2610.09827" target="_blank" rel="noopener">arXiv</a>
+      <a href="2026-10-dual-qk.pdf" target="_blank" rel="noopener">Open PDF &nearr;</a>
+      <a href="2026-10-dual-qk.pdf" download>Download</a>
     </div>
   </header>
 
@@ -211,48 +212,53 @@ ol.outline ul li::marker { color: var(--muted); }
 
   <section aria-labelledby="h-slides">
     <h2 id="h-slides">Slides</h2>
-    <p class="request">The slides are shared on request. Please <a href="mailto:ehcws333@gm.gist.ac.kr?subject=Dual-QK%20slides">email me</a> if you would like a copy.</p>
+    <div class="viewer">
+      <div class="frame">
+        <iframe id="slides" title="Dual-QK talk slides" src="2026-10-dual-qk.pdf#view=Fit" data-pdf="2026-10-dual-qk.pdf" loading="lazy"></iframe>
+      </div>
+      <p class="note">36 slides. If the viewer is blank on your device, <a href="2026-10-dual-qk.pdf" target="_blank" rel="noopener">open the PDF in a new tab</a>.</p>
+    </div>
   </section>
 
   <section aria-labelledby="h-outline">
     <h2 id="h-outline">Outline</h2>
     <ol class="outline">
-          <li><span class="sec">I. Background</span>
+          <li><span class="sec">I. Background<button class="pg" type="button" data-page="3" aria-label="Go to slide 3">p.3</button></span>
             <ul>
-              <li>KV cache cost at long context</li>
-              <li>Two-stage KV memory reduction</li>
+              <li>KV cache cost at long context<button class="pg" type="button" data-page="3" aria-label="Go to slide 3">p.3</button></li>
+              <li>Two-stage KV memory reduction<button class="pg" type="button" data-page="4" aria-label="Go to slide 4">p.4</button></li>
             </ul>
           </li>
-          <li><span class="sec">II. Problem</span>
+          <li><span class="sec">II. Problem<button class="pg" type="button" data-page="5" aria-label="Go to slide 5">p.5</button></span>
             <ul>
-              <li>Distribution requirements of quantization and pruning</li>
-              <li>Conflict in a shared rotation</li>
+              <li>Distribution requirements of quantization and pruning<button class="pg" type="button" data-page="5" aria-label="Go to slide 5">p.5</button></li>
+              <li>Conflict in a shared rotation<button class="pg" type="button" data-page="6" aria-label="Go to slide 6">p.6</button></li>
             </ul>
           </li>
-          <li><span class="sec">III. Method</span>
+          <li><span class="sec">III. Method<button class="pg" type="button" data-page="9" aria-label="Go to slide 9">p.9</button></span>
             <ul>
-              <li>Dual-QK transform</li>
-              <li>Query-driven key channel skipping</li>
-              <li>Accuracy safeguards</li>
+              <li>Dual-QK transform<button class="pg" type="button" data-page="9" aria-label="Go to slide 9">p.9</button></li>
+              <li>Query-driven key channel skipping<button class="pg" type="button" data-page="12" aria-label="Go to slide 12">p.12</button></li>
+              <li>Accuracy safeguards<button class="pg" type="button" data-page="17" aria-label="Go to slide 17">p.17</button></li>
             </ul>
           </li>
-          <li><span class="sec">IV. Results</span>
+          <li><span class="sec">IV. Results<button class="pg" type="button" data-page="22" aria-label="Go to slide 22">p.22</button></span>
             <ul>
-              <li>Accuracy at 40% pruning, KV storage and read volume</li>
-              <li>Robustness to channel pruning</li>
-              <li>Long-context retrieval</li>
-              <li>Decoding throughput</li>
+              <li>Accuracy at 40% pruning, KV storage and read volume<button class="pg" type="button" data-page="22" aria-label="Go to slide 22">p.22</button></li>
+              <li>Robustness to channel pruning<button class="pg" type="button" data-page="23" aria-label="Go to slide 23">p.23</button></li>
+              <li>Long-context retrieval<button class="pg" type="button" data-page="24" aria-label="Go to slide 24">p.24</button></li>
+              <li>Decoding throughput<button class="pg" type="button" data-page="25" aria-label="Go to slide 25">p.25</button></li>
             </ul>
           </li>
-          <li><span class="sec">V. Conclusion</span>
+          <li><span class="sec">V. Conclusion<button class="pg" type="button" data-page="26" aria-label="Go to slide 26">p.26</button></span>
           </li>
-          <li><span class="sec">Appendix</span>
+          <li><span class="sec">Appendix<button class="pg" type="button" data-page="27" aria-label="Go to slide 27">p.27</button></span>
             <ul>
-              <li>Dual transform derivation</li>
-              <li>Query energy and pruning error</li>
-              <li>Bucket-relative RoPE</li>
-              <li>KV memory layout and reads</li>
-              <li>Ablations and bit accounting</li>
+              <li>Dual transform derivation<button class="pg" type="button" data-page="27" aria-label="Go to slide 27">p.27</button></li>
+              <li>Query energy and pruning error<button class="pg" type="button" data-page="28" aria-label="Go to slide 28">p.28</button></li>
+              <li>Bucket-relative RoPE<button class="pg" type="button" data-page="30" aria-label="Go to slide 30">p.30</button></li>
+              <li>KV memory layout and reads<button class="pg" type="button" data-page="32" aria-label="Go to slide 32">p.32</button></li>
+              <li>Ablations and bit accounting<button class="pg" type="button" data-page="35" aria-label="Go to slide 35">p.35</button></li>
             </ul>
           </li>
         </ol>
@@ -268,5 +274,21 @@ ol.outline ul li::marker { color: var(--muted); }
   <footer>Dongho Seo · GIST SYMPLE Lab</footer>
 </div>
 
+<script>
+// Jump the embedded viewer to a slide. Built-in PDF viewers read #page=N.
+(function () {
+  // Swap in a fresh iframe: some viewers ignore a fragment-only src change.
+  document.querySelectorAll('.pg[data-page]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var old = document.getElementById('slides');
+      var frame = old.cloneNode(false);
+      frame.removeAttribute('loading');
+      frame.src = old.getAttribute('data-pdf') + '#page=' + b.getAttribute('data-page') + '&view=Fit';
+      old.replaceWith(frame);
+      frame.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  });
+})();
+</script>
 </body>
 </html>
